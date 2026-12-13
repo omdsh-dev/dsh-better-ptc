@@ -22,10 +22,10 @@ class FakeRuntime {
     const target = spec.program === 'ask_ok' ? 'ask_user_question'
       : spec.program === 'plan_ok' ? 'exit_plan_mode'
       : spec.program === 'hold_ok' ? 'hold'
-        : 'wait_subagent'
+        : 'wait_agent'
 
     if (spec.program === 'wait_pair') {
-      const value = await Promise.all([functions.wait_subagent({}), functions.ask_user_question({})])
+      const value = await Promise.all([functions.wait_agent({}), functions.ask_user_question({})])
       return { logs: [], value }
     }
 
@@ -88,12 +88,12 @@ test('two registered names share one wrapper and both waits are exempt', async (
   const proto = Object.getPrototypeOf(runtime)
   const original = proto.run
   const exemption = createRuntimeExemption(runtime)
-  const unregisterWait = exemption.register('wait_subagent')
+  const unregisterWait = exemption.register('wait_agent')
   const unregisterAsk = exemption.register('ask_user_question')
   assert.notEqual(proto.run, original)
   try {
     const wait = await runtime.run(specFor('wait_ok', {
-      wait_subagent: async () => { await delay(150); return 'wait-done' },
+      wait_agent: async () => { await delay(150); return 'wait-done' },
     }, 40))
     assert.deepEqual(wait, { logs: [], value: 'wait-done' })
     const ask = await runtime.run(specFor('ask_ok', {
@@ -111,10 +111,10 @@ test('a normal binding still expires while an exempt name is registered', async 
   const Runtime = runtimeClass()
   const runtime = new Runtime()
   const exemption = createRuntimeExemption(runtime)
-  const unregister = exemption.register('wait_subagent')
+  const unregister = exemption.register('wait_agent')
   try {
     const result = await runtime.run(specFor('hold_ok', {
-      wait_subagent: async () => 'unused',
+      wait_agent: async () => 'unused',
       hold: async () => { await delay(200); return 'held' },
     }, 40))
     assert.equal(result.error?.kind, 'timeout')
@@ -128,10 +128,10 @@ test('resumed budget still expires after an exempt wait', async () => {
   const Runtime = runtimeClass()
   const runtime = new Runtime()
   const exemption = createRuntimeExemption(runtime)
-  const unregister = exemption.register('wait_subagent')
+  const unregister = exemption.register('wait_agent')
   try {
     const result = await runtime.run(specFor('wait_then_hold', {
-      wait_subagent: async () => { await delay(80); return 'waited' },
+      wait_agent: async () => { await delay(80); return 'waited' },
     }, 40))
     assert.equal(result.error?.kind, 'timeout')
   } finally {
@@ -143,10 +143,10 @@ test('outer abort stays abort', async () => {
   const Runtime = runtimeClass()
   const runtime = new Runtime()
   const exemption = createRuntimeExemption(runtime)
-  const unregister = exemption.register('wait_subagent')
+  const unregister = exemption.register('wait_agent')
   const controller = new AbortController()
   const pending = runtime.run(specFor('wait_ok', {
-    wait_subagent: async () => { await delay(200); return 'late' },
+    wait_agent: async () => { await delay(200); return 'late' },
   }, 500, controller.signal))
   setTimeout(() => controller.abort('user stop'), 20)
   try {
@@ -168,12 +168,12 @@ test('no registered name and timeoutMs null pass through', async () => {
   assert.deepEqual(normal, { logs: [], value: 'held' })
   assert.equal(runtime.lastSpec.timeoutMs, 40)
   assert.equal(runtime.lastSpec.bindings[0].functions.hold, hold)
-  const unregister = exemption.register('wait_subagent')
+  const unregister = exemption.register('wait_agent')
   try {
-    const nullBudget = await runtime.run(specFor('wait_ok', { wait_subagent: wait }, null))
+    const nullBudget = await runtime.run(specFor('wait_ok', { wait_agent: wait }, null))
     assert.deepEqual(nullBudget, { logs: [], value: 'done' })
     assert.equal(runtime.lastSpec.timeoutMs, null)
-    assert.equal(runtime.lastSpec.bindings[0].functions.wait_subagent, wait)
+    assert.equal(runtime.lastSpec.bindings[0].functions.wait_agent, wait)
   } finally {
     unregister()
   }
@@ -185,7 +185,7 @@ test('single unregister keeps the other name; last unregister restores', async (
   const proto = Object.getPrototypeOf(runtime)
   const original = proto.run
   const exemption = createRuntimeExemption(runtime)
-  const unregisterWait = exemption.register('wait_subagent')
+  const unregisterWait = exemption.register('wait_agent')
   const unregisterAsk = exemption.register('ask_user_question')
   unregisterWait()
   assert.notEqual(proto.run, original)
@@ -201,7 +201,7 @@ test('unsupported runtime is a no-op', () => {
   const runtime = { async run() { return { logs: [], value: 'plain' } } }
   const original = runtime.run
   const exemption = createRuntimeExemption(runtime)
-  const unregister = exemption.register('wait_subagent')
+  const unregister = exemption.register('wait_agent')
   assert.equal(runtime.run, original)
   unregister()
   exemption.dispose()
@@ -214,13 +214,13 @@ test('duplicate register/unregister is refcounted and idempotent', async () => {
   const proto = Object.getPrototypeOf(runtime)
   const original = proto.run
   const exemption = createRuntimeExemption(runtime)
-  const first = exemption.register('wait_subagent')
-  const second = exemption.register('wait_subagent')
+  const first = exemption.register('wait_agent')
+  const second = exemption.register('wait_agent')
   first()
   first()
   assert.notEqual(proto.run, original)
   const result = await runtime.run(specFor('wait_ok', {
-    wait_subagent: async () => { await delay(80); return 'kept' },
+    wait_agent: async () => { await delay(80); return 'kept' },
   }, 40))
   assert.deepEqual(result, { logs: [], value: 'kept' })
   second()

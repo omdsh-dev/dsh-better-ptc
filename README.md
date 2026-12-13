@@ -27,7 +27,7 @@
 ## 它做什么
 
 - 共享的 PTC 豁免服务
-- 覆盖 `wait_subagent` / `ask_user_question`
+- 覆盖 `wait_agent` / `ask_user_question`
 - 注册 `exit_plan_mode` 的无限期等待
 - ask-user 与 subagent 共用同一实例
 
@@ -42,10 +42,10 @@
 
 ```sh
 # 只安装这个插件
-dsh plugin --profile <profile> add dsh-better-ptc@0.2.5
+dsh plugin --profile <profile> add dsh-better-ptc@0.2.6
 
 # 或安装 Better DSH（会自动带上所有独立插件）
-dsh plugin --profile <profile> add dsh-better-dsh@0.11.7
+dsh plugin --profile <profile> add dsh-better-dsh@0.12.4
 ```
 
 > 安装 / 升级 / 换包后必须重启对应 profile；只刷新网页不够。
@@ -57,7 +57,7 @@ dsh plugin --profile <profile> add dsh-better-dsh@0.11.7
 | 稳定行 id | `dsh-better-ptc` |
 | 入口 / 工具 | PTC 豁免服务 · `exit_plan_mode` 等待 · 无设置页 |
 | 设置 | 无设置页；单例服务 |
-| npm 包 | `dsh-better-ptc@0.2.5` |
+| npm 包 | `dsh-better-ptc@0.2.6` |
 | 仓库 | https://github.com/omdsh-dev/dsh-better-ptc |
 
 ## 设置

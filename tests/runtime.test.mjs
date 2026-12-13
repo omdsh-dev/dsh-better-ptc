@@ -32,7 +32,7 @@ for (const config of [
     const fiber = await ctx.plugin(BetterPtc)
     const exemption = ctx.betterPtc
     if (registerTools) {
-      exemption.register('wait_subagent')
+      exemption.register('wait_agent')
       exemption.register('ask_user_question')
     }
     t.after(async () => {
@@ -52,7 +52,7 @@ for (const config of [
     return Object.assign(run, { runtime, ctx, owner, exemption, fiber, original })
   }
 
-  for (const name of ['wait_subagent', 'ask_user_question']) {
+  for (const name of ['wait_agent', 'ask_user_question']) {
     await t.test(name + ' outlasts the program budget in a real worker', async (t) => {
       const run = await fixture(t)
       const start = Date.now()
@@ -87,8 +87,8 @@ for (const config of [
 
   await t.test('a rejected exempt binding resumes the deadline', async (t) => {
     const run = await fixture(t)
-    const result = await run('try { await tools.wait_subagent({}) } catch (error) { console.log(error.message) }; while (true) {}', {
-      wait_subagent: async () => { await delay(650); throw new Error('decision failed') },
+    const result = await run('try { await tools.wait_agent({}) } catch (error) { console.log(error.message) }; while (true) {}', {
+      wait_agent: async () => { await delay(650); throw new Error('decision failed') },
     })
     assert.equal(result.error?.kind, 'timeout')
     assert.ok(result.output.some(entry => entry.type === 'text' && entry.text.includes('decision failed')))
@@ -96,8 +96,8 @@ for (const config of [
 
   await t.test('a runtime exception after a wait remains a runtime failure', async (t) => {
     const run = await fixture(t)
-    const result = await run('await tools.wait_subagent({}); throw new Error("program failed")', {
-      wait_subagent: async () => { await delay(650); return null },
+    const result = await run('await tools.wait_agent({}); throw new Error("program failed")', {
+      wait_agent: async () => { await delay(650); return null },
     })
     assert.notEqual(result.error?.kind, 'timeout')
     assert.match(result.error?.message, /program failed/)
@@ -109,7 +109,7 @@ for (const config of [
     const decision = Promise.withResolvers()
     t.after(() => decision.resolve({ approved: false }))
     const wrapped = Object.getPrototypeOf(run.runtime).run
-    const unregister = run.exemption.register('wait_subagent')
+    const unregister = run.exemption.register('wait_agent')
     assert.equal(Object.getPrototypeOf(run.runtime).run, wrapped)
     unregister()
     assert.equal(Object.getPrototypeOf(run.runtime).run, wrapped, 'built-in plan registration remains')
@@ -128,7 +128,7 @@ for (const config of [
 
   await t.test('owner state, release and timeout recovery follow runtime persistence', async (t) => {
     const run = await fixture(t)
-    const functions = { wait_subagent: async () => 'ready' }
+    const functions = { wait_agent: async () => 'ready' }
     assert.equal((await run('globalThis.ownerValue = 17; return globalThis.ownerValue', functions)).value, 17)
     assert.equal((await run('return typeof globalThis.ownerValue', functions)).value, run.runtime.retainsState ? 'number' : 'undefined')
     assert.equal((await run('return typeof globalThis.ownerValue', functions, 400, undefined, { stateOwner: {} })).value, 'undefined')
@@ -164,7 +164,7 @@ for (const config of [
 
   await t.test('changing policy restarts a retained environment', async (t) => {
     const run = await fixture(t)
-    const functions = { wait_subagent: async () => 'unused' }
+    const functions = { wait_agent: async () => 'unused' }
     await run('globalThis.policyValue = 1; return 1', functions)
     // 0.3.0 restarts the retained worker when the sandbox policy changes
     // instead of rejecting until release; the old variables are gone.
@@ -182,8 +182,8 @@ for (const config of [
     const entered = Promise.withResolvers()
     const finish = Promise.withResolvers()
     t.after(() => finish.resolve('done'))
-    const first = run('return await tools.wait_subagent({})', {
-      wait_subagent: () => { entered.resolve(); return finish.promise },
+    const first = run('return await tools.wait_agent({})', {
+      wait_agent: () => { entered.resolve(); return finish.promise },
     })
     await entered.promise
     if (run.runtime.retainsState) {
@@ -235,7 +235,7 @@ for (const config of [
       enumerable: true,
       value: async () => 'special-tool-result',
     })
-    functions.wait_subagent = async () => 'unused'
+    functions.wait_agent = async () => 'unused'
     const result = await run("return await tools['__proto__']({})", functions)
     assert.equal(result.error, undefined)
     assert.equal(result.value, 'special-tool-result')
@@ -243,8 +243,8 @@ for (const config of [
 
   await t.test('overlapping exempt bindings stay paused until the last one settles', async (t) => {
     const run = await fixture(t)
-    const result = await run('return await Promise.all([tools.wait_subagent({}), tools.ask_user_question({})])', {
-      wait_subagent: async () => { await delay(500); return 'wait-done' },
+    const result = await run('return await Promise.all([tools.wait_agent({}), tools.ask_user_question({})])', {
+      wait_agent: async () => { await delay(500); return 'wait-done' },
       ask_user_question: async () => { await delay(1000); return 'ask-done' },
     })
     assert.equal(result.error, undefined)
@@ -253,8 +253,8 @@ for (const config of [
 
   await t.test('the remaining budget expires after an exempt binding settles', async (t) => {
     const run = await fixture(t)
-    const result = await run('await tools.wait_subagent({}); while (true) {}', {
-      wait_subagent: async () => { await delay(650); return 'waited' },
+    const result = await run('await tools.wait_agent({}); while (true) {}', {
+      wait_agent: async () => { await delay(650); return 'waited' },
     })
     assert.equal(result.error?.kind, 'timeout')
     assert.equal(result.error.message, 'execution deadline reached (400ms)' + (run.runtime.retainsState ? '; retained variables were cleared' : ''))
@@ -264,8 +264,8 @@ for (const config of [
     const run = await fixture(t)
     const active = new Set()
     t.after(() => Promise.all(active))
-    const result = await run("await tools.hold({ ms: 200 }); await tools.wait_subagent({}); await tools.hold({ ms: 250 }); return 'over-budget'", {
-      wait_subagent: async () => { await delay(650); return 'waited' },
+    const result = await run("await tools.hold({ ms: 200 }); await tools.wait_agent({}); await tools.hold({ ms: 250 }); return 'over-budget'", {
+      wait_agent: async () => { await delay(650); return 'waited' },
       hold: ({ ms }) => {
         const pending = delay(ms).then(() => 'held')
         active.add(pending)
@@ -281,7 +281,7 @@ for (const config of [
     const pending = delay(900).then(() => 'late')
     t.after(() => pending)
     const result = await run('return await tools.hold({})', {
-      wait_subagent: async () => 'unused',
+      wait_agent: async () => 'unused',
       hold: () => pending,
     })
     assert.equal(result.error?.kind, 'timeout')
@@ -292,8 +292,8 @@ for (const config of [
     const controller = new AbortController()
     const entered = Promise.withResolvers()
     const finish = Promise.withResolvers()
-    const pending = run('return await tools.wait_subagent({})', {
-      wait_subagent: async () => { entered.resolve(); return await finish.promise },
+    const pending = run('return await tools.wait_agent({})', {
+      wait_agent: async () => { entered.resolve(); return await finish.promise },
     }, 400, controller.signal)
     await entered.promise
     controller.abort('user stop')
@@ -311,11 +311,11 @@ for (const config of [
     const pending = delay(900).then(() => 'late')
     t.after(() => pending)
     const [waited, ordinary] = await Promise.all([
-      run('return await tools.wait_subagent({})', {
-        wait_subagent: async () => { await delay(650); return 'waited' },
+      run('return await tools.wait_agent({})', {
+        wait_agent: async () => { await delay(650); return 'waited' },
       }),
       run('return await tools.hold({})', {
-        wait_subagent: async () => 'unused',
+        wait_agent: async () => 'unused',
         hold: () => pending,
       }, 400, undefined, { stateOwner: {} }),
     ])
@@ -327,9 +327,9 @@ for (const config of [
     const run = await fixture(t)
     const pending = delay(900).then(() => 'late')
     t.after(() => pending)
-    const result = await run('return await tools.wait_subagent({})', {
-      wait_subagent: () => run('return await tools.hold({})', {
-        wait_subagent: async () => 'unused',
+    const result = await run('return await tools.wait_agent({})', {
+      wait_agent: () => run('return await tools.hold({})', {
+        wait_agent: async () => 'unused',
         hold: () => pending,
       }, 200, undefined, { stateOwner: {} }),
     })
