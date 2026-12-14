@@ -1,37 +1,43 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="500" viewBox="0 0 1280 500" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="412" viewBox="0 0 1120 412" role="img" aria-labelledby="title desc">
   <title id="title">dsh-better-ptc 超时计时前后对比</title>
   <desc id="desc">对比安装 dsh-better-ptc 前后，PTC 脚本调用阻塞等待工具时的时间线差异。</desc>
   <defs>
-    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#444C56"/></marker>
-    <marker id="arrBrand" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#58B4E8"/></marker>
-    <marker id="arrGoal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#34D399"/></marker>
-    <marker id="arrSub" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#A78BFA"/></marker>
-    <marker id="arrPtc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#22D3EE"/></marker>
+    <filter id="cardShadow" x="-8%" y="-8%" width="116%" height="122%">
+      <feDropShadow dx="0" dy="6" stdDeviation="12" flood-color="rgba(0, 0, 0, 0.45)"/>
+    </filter>
+    <filter id="softShadow" x="-6%" y="-6%" width="112%" height="118%">
+      <feDropShadow dx="0" dy="2" stdDeviation="5" flood-color="rgba(0, 0, 0, 0.45)"/>
+    </filter>
+    <marker id="arrowMuted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1,2 L8,5 L1,8" fill="none" stroke="#52525B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <marker id="arrowAccent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1,2 L8,5 L1,8" fill="none" stroke="#38BDF8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <marker id="arrowGoal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1,2 L8,5 L1,8" fill="none" stroke="#34D399" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <marker id="arrowSub" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1,2 L8,5 L1,8" fill="none" stroke="#A78BFA" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
   </defs>
-  <rect x="0.5" y="0.5" width="1279" height="499" rx="16" fill="#0D1117" stroke="#2D333B" stroke-width="1"/>
-  <text x="48" y="44" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="12" font-weight="700" fill="#22D3EE" text-anchor="start" dominant-baseline="central" letter-spacing="1.1">TIMELINE COMPARISON</text>
-  <text x="48" y="76" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="28" font-weight="700" fill="#F0F6FC" text-anchor="start" dominant-baseline="central">PTC 耗时对比：未安装 vs 安装 dsh-better-ptc</text>
-  <text x="48" y="108" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="15" font-weight="400" fill="#9BA7B4" text-anchor="start" dominant-baseline="central">假设 run_code 预算为 60 秒，脚本中途调用 wait_agent 或 ask_user_question 等待 90 秒</text>
-  <rect x="48" y="162" width="1184" height="134" rx="12" fill="#161B22" stroke="#5C262B" stroke-width="1"/>
-  <rect x="68" y="180" width="170" height="24" rx="12" fill="#2C1518" stroke="#5C262B" stroke-width="1"/>
-  <text x="153" y="192" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="12" font-weight="600" fill="#F87171" text-anchor="middle" dominant-baseline="central">未安装 dsh-better-ptc</text>
-  <text x="254" y="192" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="13.5" font-weight="400" fill="#9BA7B4" text-anchor="start" dominant-baseline="central">等待时间也算进脚本执行超时，任务中途被强杀</text>
-  <rect x="68" y="224" width="150" height="48" rx="8" fill="#1C2128" stroke="#2D333B" stroke-width="1"/>
-  <text x="143" y="248" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="13" font-weight="500" fill="#F0F6FC" text-anchor="middle" dominant-baseline="central">脚本准备 · 3s</text>
-  <rect x="224" y="224" width="610" height="48" rx="8" fill="#2C1518" stroke="#5C262B" stroke-width="1"/>
-  <text x="529" y="248" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="13" font-weight="600" fill="#F87171" text-anchor="middle" dominant-baseline="central">调用 wait_agent / ask_user_question 等待中（计时器仍在狂走 → 耗尽 60s）</text>
-  <rect x="846" y="224" width="366" height="48" rx="8" fill="#2C1518" stroke="#F87171" stroke-width="1"/>
-  <text x="1029" y="248" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="600" fill="#F87171" text-anchor="middle" dominant-baseline="central">✕ execution deadline reached (60000ms)</text>
-  <rect x="48" y="318" width="1184" height="144" rx="12" fill="#161B22" stroke="#1C4E5C" stroke-width="1"/>
-  <rect x="68" y="336" width="170" height="24" rx="12" fill="#0E2830" stroke="#1C4E5C" stroke-width="1"/>
-  <text x="153" y="348" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="12" font-weight="600" fill="#22D3EE" text-anchor="middle" dominant-baseline="central">安装 dsh-better-ptc 后</text>
-  <text x="254" y="348" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="13.5" font-weight="400" fill="#F0F6FC" text-anchor="start" dominant-baseline="central">阻塞等待期间自动暂停计时，返回后继续享用剩余 57s 预算</text>
-  <rect x="68" y="380" width="150" height="48" rx="8" fill="#1C2128" stroke="#2D333B" stroke-width="1"/>
-  <text x="143" y="404" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="13" font-weight="500" fill="#F0F6FC" text-anchor="middle" dominant-baseline="central">脚本准备 · 3s</text>
-  <rect x="224" y="380" width="560" height="48" rx="8" fill="#0E2830" stroke="#1C4E5C" stroke-width="1"/>
-  <text x="504" y="404" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="13" font-weight="600" fill="#22D3EE" text-anchor="middle" dominant-baseline="central">⏸ 计时已冻结：等待 90s（不计入 run_code 耗时预算）</text>
-  <rect x="790" y="380" width="234" height="48" rx="8" fill="#1C2128" stroke="#2D333B" stroke-width="1"/>
-  <text x="907" y="404" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="13" font-weight="500" fill="#F0F6FC" text-anchor="middle" dominant-baseline="central">▶ 恢复计时 · 汇总 4s</text>
-  <rect x="1030" y="380" width="182" height="48" rx="8" fill="#10291A" stroke="#1F5234" stroke-width="1"/>
-  <text x="1121" y="404" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="13" font-weight="600" fill="#4ADE80" text-anchor="middle" dominant-baseline="central">✓ 顺利完成（共耗 7s）</text>
+  <rect x="0.5" y="0.5" width="1119" height="411" rx="20" fill="#09090B" stroke="#27272A" stroke-width="1"/>
+  <text x="56" y="44" font-family="'SF Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="600" fill="#8E8E98" text-anchor="start" dominant-baseline="central" letter-spacing="1.4">TIMELINE COMPARISON</text>
+  <text x="56" y="76" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="26" font-weight="700" fill="#FAFAFA" text-anchor="start" dominant-baseline="central" letter-spacing="-0.4">安装前后耗时对比</text>
+  <text x="56" y="108" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="14.5" font-weight="400" fill="#B4B4BE" text-anchor="start" dominant-baseline="central">以 60s 预算的 run_code 中途等待子代理或人工 90s 为例</text>
+  <line x1="760" y1="146" x2="760" y2="274" stroke="#52525B" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="760" y="136" font-family="'SF Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="600" fill="#B4B4BE" text-anchor="middle" dominant-baseline="central">60s 预算上限</text>
+  <rect x="56" y="156" width="1008" height="100" rx="14" fill="#111114" stroke="#27272A" stroke-width="1"/>
+  <text x="80" y="182" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="13.5" font-weight="600" fill="#FB7185" text-anchor="start" dominant-baseline="central">未安装 dsh-better-ptc</text>
+  <rect x="80" y="204" width="84" height="34" rx="7" fill="#18181B"/>
+  <text x="122" y="221" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12" font-weight="400" fill="#B4B4BE" text-anchor="middle" dominant-baseline="central">执行 3s</text>
+  <rect x="170" y="204" width="590" height="34" rx="7" fill="#281118" stroke="#5F1D2E" stroke-width="1"/>
+  <text x="465" y="221" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12.5" font-weight="500" fill="#FB7185" text-anchor="middle" dominant-baseline="central">等待中，计时器持续累加直至耗尽 60s</text>
+  <rect x="768" y="204" width="272" height="34" rx="7" fill="#281118" stroke="#FB7185" stroke-width="1"/>
+  <g transform="translate(790,214) scale(0.583)" fill="none" stroke="#FB7185" color="#FB7185" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></g>
+  <text x="812" y="221" font-family="'SF Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="600" fill="#FB7185" text-anchor="start" dominant-baseline="central">execution deadline reached</text>
+  <rect x="56" y="276" width="1008" height="104" rx="14" fill="#111114" stroke="#15515E" stroke-width="1" filter="url(#softShadow)"/>
+  <text x="80" y="302" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="13.5" font-weight="600" fill="#22D3EE" text-anchor="start" dominant-baseline="central">安装 dsh-better-ptc 后</text>
+  <rect x="80" y="324" width="84" height="34" rx="7" fill="#18181B"/>
+  <text x="122" y="341" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12" font-weight="400" fill="#B4B4BE" text-anchor="middle" dominant-baseline="central">执行 3s</text>
+  <rect x="170" y="324" width="560" height="34" rx="7" fill="#08232A" stroke="#15515E" stroke-width="1"/>
+  <g transform="translate(314,333) scale(0.667)" fill="none" stroke="#22D3EE" color="#22D3EE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></g>
+  <text x="338" y="341" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12.5" font-weight="600" fill="#22D3EE" text-anchor="start" dominant-baseline="central">计时冻结：等待 90s 不计入预算</text>
+  <rect x="736" y="324" width="106" height="34" rx="7" fill="#18181B"/>
+  <text x="789" y="341" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12" font-weight="400" fill="#B4B4BE" text-anchor="middle" dominant-baseline="central">汇总 4s</text>
+  <rect x="848" y="324" width="192" height="34" rx="7" fill="#09231B" stroke="#14533F" stroke-width="1"/>
+  <g transform="translate(868,334) scale(0.583)" fill="none" stroke="#34D399" color="#34D399" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
+  <text x="888" y="341" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12.5" font-weight="600" fill="#34D399" text-anchor="start" dominant-baseline="central">顺利完成（净耗 7s）</text>
 </svg>
