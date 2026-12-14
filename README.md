@@ -1,84 +1,80 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/omdsh-dev/dsh-better-ptc/main/docs/assets/banner-dark.svg">
-    <img src="https://raw.githubusercontent.com/omdsh-dev/dsh-better-ptc/main/docs/assets/banner-light.svg" width="100%" alt="Part of Better DSH — dsh-better-ptc">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/omdsh-dev/dsh-better-ptc/main/docs/assets/hero-dark.svg">
+    <img src="https://raw.githubusercontent.com/omdsh-dev/dsh-better-ptc/main/docs/assets/hero-light.svg" width="100%" alt="dsh-better-ptc — 让 PTC 脚本等子代理、等人工时不再超时挂掉">
   </picture>
 </p>
 
 <h1 align="center">dsh-better-ptc</h1>
 
-<p align="center">一个共享的 PTC deadline 豁免单例，让等待工具不消耗 run_code 的 elapsed budget。</p>
+<p align="center">
+  <strong>让 PTC 脚本在等待人类回复、等待子代理或等待审批时，不再白白耗光 <code>run_code</code> 超时预算。</strong><br>
+  一个零配置、共享单例的 PTC 耗时豁免服务，由 <code>dsh-better-ask-user</code> 与 <code>dsh-better-subagent</code> 共同复用。
+</p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/dsh-better-ptc"><img src="https://img.shields.io/npm/v/dsh-better-ptc.svg" alt="npm 版本"></a>
   <a href="LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/github/license/omdsh-dev/dsh-better-ptc?color=blue"></a>
-  <a href="package.json"><img alt="DSH 0.2.2-rc.3" src="https://img.shields.io/badge/DSH-0.2.3--alpha.2-4B32C3"></a>
-  <a href="https://github.com/omdsh-dev/dsh-better-dsh"><img alt="Part of Better DSH" src="https://img.shields.io/badge/part%20of-dsh--better--dsh-2F80B7"></a>
+  <a href="package.json"><img alt="DSH 0.3.0-rc.1" src="https://img.shields.io/badge/DSH-0.3.0--rc.1-0E7490"></a>
+  <a href="https://github.com/omdsh-dev/dsh-better-dsh"><img alt="Part of Better DSH" src="https://img.shields.io/badge/part%20of-dsh--better--dsh-246FA3"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/omdsh-dev/dsh-better-dsh">Better DSH 插件集合</a> ·
-  <a href="#安装">安装</a> ·
-  <a href="#它拥有什么">它拥有什么</a> ·
-  <a href="#设置">设置</a> ·
-  <a href="#与-better-dsh-的关系">与 Better DSH 的关系</a>
+  <a href="#它解决了什么问题">痛点对比</a> ·
+  <a href="#核心机制与覆盖范围">覆盖范围</a> ·
+  <a href="#快速开始">快速开始</a> ·
+  <a href="#安全边界">安全边界</a> ·
+  <a href="#开发">开发</a>
 </p>
 
-## 它做什么
+---
 
-- 共享的 PTC 豁免服务
-- 覆盖 `wait_agent` / `ask_user_question`
-- 注册 `exit_plan_mode` 的无限期等待
-- ask-user 与 subagent 共用同一实例
+## 它解决了什么问题
+
+在 DSH 的 **PTC（Programmatic Tool Calling）模式** 里，`run_code` 会给整段脚本设置一个总耗时上限。但只要脚本里调用了**需要阻塞等待**的工具——比如等子代理跑完测试（`wait_agent`）、等你回答问题（`ask_user_question`）或等你批准计划（`exit_plan_mode`）——等待时间会被原封不动地算进 `run_code` 的耗时，脚本常常还没等到结果就被超时强杀。
+
+**`dsh-better-ptc` 把这部分“纯等待时间”从计时器里精准暂停出来**：
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/omdsh-dev/dsh-better-ptc/main/docs/assets/ownership-dark.svg">
-    <img src="https://raw.githubusercontent.com/omdsh-dev/dsh-better-ptc/main/docs/assets/ownership-light.svg" width="100%" alt="dsh-better-ptc 与 Better DSH 的装配关系">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/omdsh-dev/dsh-better-ptc/main/docs/assets/exemption-dark.svg">
+    <img src="https://raw.githubusercontent.com/omdsh-dev/dsh-better-ptc/main/docs/assets/exemption-light.svg" width="100%" alt="安装 dsh-better-ptc 前后的 PTC 超时计时对比">
   </picture>
 </p>
 
-## 安装
+## 核心机制与覆盖范围
+
+- **精准冻结计时**：进入已注册的阻塞工具时暂停 `run_code` 计时器；工具返回后立即用剩余预算恢复计时。
+- **开箱覆盖三类等待场景**：
+  - `exit_plan_mode`：由本插件自身默认注册，确保计划审批无限期等待人工拍板；
+  - `ask_user_question`：安装 [dsh-better-ask-user](https://github.com/omdsh-dev/dsh-better-ask-user) 时自动注册；
+  - `wait_agent`：安装 [@oh-my-dsh/dsh-better-subagent](https://github.com/omdsh-dev/dsh-better-subagent) 时自动注册。
+- **零配置单例共享**：没有多余设置页；多个插件共用同一个宿主服务实例（`ctx.betterPtc.register(toolName)`），绝不重复包装运行时，卸载时无痕恢复原始方法。
+
+## 快速开始
+
+验收基线为 **DSH `0.3.0-rc.1`**。当你安装 `dsh-better-dsh`、`dsh-better-ask-user` 或 `@oh-my-dsh/dsh-better-subagent` 时，本插件会自动作为依赖一起装入；若你只想单独为 `exit_plan_mode` 开启 PTC 豁免，也可以直接安装：
 
 ```sh
-# 只安装这个插件
-dsh plugin --profile <profile> add dsh-better-ptc@0.2.6
+# 单独安装本插件
+dsh plugin --profile <profile> add dsh-better-ptc
 
-# 或安装 Better DSH（会自动带上所有独立插件）
-dsh plugin --profile <profile> add dsh-better-dsh@0.12.4
+# 或安装 Better DSH 全家桶（已包含本插件）
+dsh plugin --profile <profile> add dsh-better-dsh
 ```
 
-> 安装 / 升级 / 换包后必须重启对应 profile；只刷新网页不够。
+> 安装或升级后请**重启对应 profile**；不要同时显式添加本插件与 `dsh-better-dsh`。
 
-## 它拥有什么
+## 安全边界
 
-| | |
-|---|---|
-| 稳定行 id | `dsh-better-ptc` |
-| 入口 / 工具 | PTC 豁免服务 · `exit_plan_mode` 等待 · 无设置页 |
-| 设置 | 无设置页；单例服务 |
-| npm 包 | `dsh-better-ptc@0.2.6` |
-| 仓库 | https://github.com/omdsh-dev/dsh-better-ptc |
-
-## 设置
-
-Better PTC 没有设置页；它是一个共享单例服务。
-
-- ask-user 与 subagent 注册到同一服务；重复插入同一行 id 只激活一份。
-- 计划审批无限期等待、不自动批准；外层取消、会话中断和卸载仍然有效。
-
-## 与 Better DSH 的关系
-
-- **同一个稳定行**：独立安装或由 `dsh-better-dsh` 装配，行 id 和设置命名空间都不变。
-- **旧入口兼容**：早期 Apollo 集成使用的行配置键仍然注册，指向同一份配置。
-- **可以单独使用**：不安装 Better DSH 也能工作；只是不会得到工程预设、流程技能或后台 job 守卫。
-- **Apache-2.0**：本仓库与 Better DSH 的其他仓库统一使用 Apache License 2.0。
+- **不放松普通工具预算**：未注册的普通嵌套工具（读文件、执行命令、网络请求等）依然照常消耗 `run_code` 预算，死循环或卡死脚本仍会按原时限超时。
+- **取消与中断始终有效**：外部取消信号、会话中断或插件卸载都会立刻中止正在运行的程序，不会造成泄漏。
 
 ## 开发
 
 ```sh
-npm test        # 单元 / 组件测试
-npm run smoke   # 如仓库提供运行时冒烟
+npm test        # 单元测试
+npm run smoke   # 运行时冒烟（如环境提供真实宿主）
 ```
 
 实现与测试说明见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)。

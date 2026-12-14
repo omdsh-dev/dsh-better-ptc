@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-labelledby="title desc">
+  <title id="title">dsh-better-ptc — 让 PTC 脚本等子代理、等人工时不再超时挂掉</title>
+  <desc id="desc">共享的 PTC deadline 豁免服务：阻塞等待期间暂停计时，普通嵌套调用照常限流。</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#C5D0DE"/></marker>
+    <marker id="arrBrand" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#246FA3"/></marker>
+    <marker id="arrGoal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#15805B"/></marker>
+    <marker id="arrSub" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#6D4AFF"/></marker>
+    <marker id="arrPtc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#0E7490"/></marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="1279" height="419" rx="16" fill="#F8FAFC" stroke="#DCE3EC" stroke-width="1"/>
+  <rect x="48" y="44" width="240" height="28" rx="14" fill="#ECFEFF" stroke="#A5E3EE" stroke-width="1"/>
+  <circle cx="62" cy="58" r="4" fill="#0E7490"/>
+  <text x="74" y="58" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="12.5" font-weight="600" fill="#0E7490" text-anchor="start" dominant-baseline="central">Better DSH 生态插件</text>
+  <text x="48" y="114" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="34" font-weight="700" fill="#0F172A" text-anchor="start" dominant-baseline="central">dsh-better-ptc</text>
+  <text x="48" y="174" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="24" font-weight="700" fill="#0E7490" text-anchor="start" dominant-baseline="central">让 PTC 脚本等子代理、等人工时不再超时挂掉</text>
+  <text x="48" y="214" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="15" font-weight="400" fill="#475569" text-anchor="start" dominant-baseline="central">共享的 PTC deadline 豁免服务：阻塞等待期间暂停计时，普通嵌套调用照常限流。</text>
+  <rect x="48" y="266" width="560" height="40" rx="9" fill="#0F172A" stroke="#1E293B" stroke-width="1"/>
+  <text x="64" y="286" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="600" fill="#94A3B8" text-anchor="start" dominant-baseline="central">$</text>
+  <text x="78" y="286" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="500" fill="#7DD3FC" text-anchor="start" dominant-baseline="central">dsh plugin --profile &lt;profile&gt; add dsh-better-ptc</text>
+  <text x="48" y="344" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="13" font-weight="400" fill="#64748B" text-anchor="start" dominant-baseline="central">支持独立安装 · 也可随 dsh-better-dsh 整套装配 · DSH 0.3.0-rc.1</text>
+  <rect x="648" y="44" width="584" height="332" rx="14" fill="#FFFFFF" stroke="#DCE3EC" stroke-width="1"/>
+  <text x="674" y="78" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="14" font-weight="600" fill="#64748B" text-anchor="start" dominant-baseline="central">run_code 耗时计时器状态示意</text>
+  <rect x="674" y="110" width="532" height="68" rx="10" fill="#F1F5F9" stroke="#DCE3EC" stroke-width="1"/>
+  <rect x="692" y="132" width="92" height="24" rx="12" fill="#FFFFFF" stroke="#C5D0DE" stroke-width="1"/>
+  <text x="738" y="144" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="12" font-weight="600" fill="#0F172A" text-anchor="middle" dominant-baseline="central">▶ 计时中</text>
+  <text x="802" y="134" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="14" font-weight="600" fill="#0F172A" text-anchor="start" dominant-baseline="central">普通脚本逻辑与常规工具调用</text>
+  <text x="802" y="156" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start" dominant-baseline="central">照常扣除 run_code 耗时预算，不放松安全上限</text>
+  <rect x="674" y="192" width="532" height="74" rx="10" fill="#ECFEFF" stroke="#A5E3EE" stroke-width="1"/>
+  <rect x="692" y="217" width="92" height="24" rx="12" fill="#FFFFFF" stroke="#A5E3EE" stroke-width="1"/>
+  <text x="738" y="229" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="12" font-weight="600" fill="#0E7490" text-anchor="middle" dominant-baseline="central">⏸ 已冻结</text>
+  <text x="800" y="218" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="12.2" font-weight="600" fill="#0E7490" text-anchor="start" dominant-baseline="central">wait_agent / ask_user_question / exit_plan_mode</text>
+  <text x="800" y="244" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="12.5" font-weight="400" fill="#0F172A" text-anchor="start" dominant-baseline="central">阻塞等待人类或子代理期间暂停计时，返还完整剩余预算</text>
+  <rect x="674" y="280" width="532" height="70" rx="10" fill="#F1F5F9" stroke="#DCE3EC" stroke-width="1"/>
+  <rect x="692" y="303" width="92" height="24" rx="12" fill="#F0FDF4" stroke="#B4E6C5" stroke-width="1"/>
+  <text x="738" y="315" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="12" font-weight="600" fill="#15803D" text-anchor="middle" dominant-baseline="central">● 单例共享</text>
+  <text x="802" y="304" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="14" font-weight="600" fill="#0F172A" text-anchor="start" dominant-baseline="central">零配置 · 自动由 ask-user 与 subagent 共用</text>
+  <text x="802" y="328" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start" dominant-baseline="central">避免多插件重复包装 PTC 运行时，卸载即无痕还原</text>
+</svg>
