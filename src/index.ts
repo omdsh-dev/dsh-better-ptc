@@ -30,7 +30,40 @@ export interface RuntimeSpec {
   timeoutMs?: number | null
   signal?: AbortSignal
   bindings: RuntimeBindingNamespace[]
+  stateOwner?: unknown
+  cwd?: string
+  sessionId?: string
+  sandboxPolicy?: {
+    sessionId?: string
+    workspaceRoot?: string
+    mode?: string
+    [key: string]: unknown
+  }
   [key: string]: unknown
+}
+
+/** Context passed to global and per-tool exemption scope predicates. */
+export interface PtcExemptionContext {
+  /** Exact registered tool name being evaluated. */
+  toolName?: string
+  /** Full runtime spec passed to ptcRuntime.run(spec). */
+  spec?: RuntimeSpec
+  /** Convenience reference to spec?.bindings. */
+  bindings?: RuntimeBindingNamespace[]
+  /** Convenience extracted sessionId from spec, sandboxPolicy, or stateOwner. */
+  sessionId?: string
+}
+
+/** Predicate returning true when PTC deadline exemption is allowed for a run/call. */
+export type PtcScopeFilter = (context: PtcExemptionContext) => boolean
+
+/** Optional per-tool registration controls. */
+export interface RegisterExemptionOptions {
+  /**
+   * Optional per-tool predicate evaluated when deciding whether this tool
+   * should pause the PTC deadline for a given run/invocation.
+   */
+  shouldExempt?: PtcScopeFilter
 }
 
 /** The subset of a runtime result this service rewrites on deadline expiry. */
@@ -47,8 +80,17 @@ export interface PtcRuntimeLike {
 
 /** Public exemption registry returned by createRuntimeExemption. */
 export interface RuntimeExemption {
-  register(toolName: string): () => void
+  register(toolName: string, options?: RegisterExemptionOptions): () => void
+  setScopeFilter(predicate: PtcScopeFilter | null): void
+  getScopeFilter(): PtcScopeFilter | null
+  setGlobalEnabled(enabled: boolean): void
+  isGlobalEnabled(): boolean
+  isExemptAllowed(toolName: string, spec?: RuntimeSpec): boolean
   dispose(): void
+}
+
+interface RegistrationEntry {
+  shouldExempt?: PtcScopeFilter
 }
 
 /** Render the runtime's own timeout message so caller-visible text is unchanged. */
@@ -56,17 +98,50 @@ function deadlineMessage(timeoutMs: number): string {
   return 'execution deadline reached (' + timeoutMs + 'ms)'
 }
 
-/** Copy one binding namespace, pausing the deadline around registered tools. */
+/** Best-effort extraction of sessionId from a runtime spec. */
+function extractSessionId(spec: RuntimeSpec | undefined): string | undefined {
+  if (spec === undefined || spec === null || typeof spec !== 'object') return undefined
+  if (typeof spec.sessionId === 'string' && spec.sessionId.length > 0) {
+    return spec.sessionId
+  }
+  const policy = spec.sandboxPolicy
+  if (policy !== undefined && policy !== null && typeof policy === 'object'
+    && typeof policy.sessionId === 'string' && policy.sessionId.length > 0) {
+    return policy.sessionId
+  }
+  const owner = spec.stateOwner as { sessionId?: unknown; session?: { id?: unknown } } | undefined
+  if (owner !== undefined && owner !== null && typeof owner === 'object') {
+    if (typeof owner.sessionId === 'string' && owner.sessionId.length > 0) return owner.sessionId
+    if (typeof owner.session?.id === 'string' && owner.session.id.length > 0) return owner.session.id
+  }
+  return undefined
+}
+
+/** Build the evaluation context handed to scope and per-tool predicates. */
+function buildExemptionContext(toolName: string | undefined, spec: RuntimeSpec | undefined): PtcExemptionContext {
+  const sessionId = extractSessionId(spec)
+  return {
+    ...(toolName !== undefined ? { toolName } : {}),
+    ...(spec !== undefined ? { spec, bindings: spec.bindings } : {}),
+    ...(sessionId !== undefined ? { sessionId } : {}),
+  }
+}
+
+/** Copy one binding namespace, pausing the deadline around currently allowed registered tools. */
 function wrapNamespace(
   namespace: RuntimeBindingNamespace,
-  names: ReadonlyMap<string, number>,
+  hasRegistered: (toolName: string) => boolean,
+  isAllowed: (toolName: string) => boolean,
   pause: () => void,
   resume: () => void,
 ): RuntimeBindingNamespace {
   const functions: Record<string, (...args: unknown[]) => unknown> = Object.create(null)
   for (const [toolName, fn] of Object.entries(namespace.functions ?? {})) {
-    functions[toolName] = names.has(toolName)
+    functions[toolName] = hasRegistered(toolName)
       ? async (args: unknown) => {
+          if (!isAllowed(toolName)) {
+            return await fn(args)
+          }
           pause()
           try { return await fn(args) } finally { resume() }
         }
@@ -75,12 +150,16 @@ function wrapNamespace(
   return { ...namespace, functions }
 }
 
-/** Whether any visible binding carries a currently registered tool name. */
-function hasExemptBinding(bindings: RuntimeBindingNamespace[] | undefined, names: ReadonlyMap<string, number>): boolean {
-  if (!Array.isArray(bindings) || names.size === 0) return false
+/** Whether any visible binding carries a registered tool allowed under the current scope. */
+function hasEligibleExemptBinding(
+  spec: RuntimeSpec | undefined,
+  isAllowed: (toolName: string, spec: RuntimeSpec | undefined) => boolean,
+): boolean {
+  const bindings = spec?.bindings
+  if (!Array.isArray(bindings)) return false
   for (const namespace of bindings) {
     for (const toolName of Object.keys(namespace?.functions ?? {})) {
-      if (names.has(toolName)) return true
+      if (isAllowed(toolName, spec)) return true
     }
   }
   return false
@@ -92,7 +171,8 @@ function hasExemptBinding(bindings: RuntimeBindingNamespace[] | undefined, names
  * @param runtime - original call target.
  * @param spec - resolved runtime spec with a numeric timeout.
  * @param original - the runtime's unwrapped run method.
- * @param names - live registered tool names.
+ * @param hasRegistered - checks whether a tool name is currently registered.
+ * @param isAllowed - live scope/predicate check evaluated right before pausing.
  * @param controllers - active runs canceled when the service unloads.
  * @returns the runtime result, with this wrapper's expiry reported as timeout.
  */
@@ -100,7 +180,8 @@ async function runWithPausedDeadline(
   runtime: PtcRuntimeLike,
   spec: RuntimeSpec,
   original: PtcRuntimeLike['run'],
-  names: ReadonlyMap<string, number>,
+  hasRegistered: (toolName: string) => boolean,
+  isAllowed: (toolName: string) => boolean,
   controllers: Set<AbortController>,
 ): Promise<RuntimeResult> {
   const controller = new AbortController()
@@ -139,7 +220,7 @@ async function runWithPausedDeadline(
 
   timer = setTimeout(fire, remaining)
 
-  const bindings = spec.bindings.map(namespace => wrapNamespace(namespace, names, pause, resume))
+  const bindings = spec.bindings.map(namespace => wrapNamespace(namespace, hasRegistered, isAllowed, pause, resume))
   const signal = spec.signal === undefined
     ? controller.signal
     : AbortSignal.any([spec.signal, controller.signal])
@@ -163,11 +244,13 @@ async function runWithPausedDeadline(
  * Create one runtime exemption registry. The service uses it; tests use it
  * directly with a fake runtime.
  * @param runtime - mounted PTC runtime.
- * @returns an object with register and dispose.
+ * @returns an object with register, scope controls, and dispose.
  */
 export function createRuntimeExemption(runtime: PtcRuntimeLike | undefined): RuntimeExemption {
-  const names = new Map<string, number>()
+  const entries = new Map<string, Set<RegistrationEntry>>()
   const controllers = new Set<AbortController>()
+  let globalEnabled = true
+  let scopeFilter: PtcScopeFilter | null = null
   let original: PtcRuntimeLike['run'] | undefined
   let wrapped: PtcRuntimeLike['run'] | undefined
   let proto: PtcRuntimeLike | undefined
@@ -176,16 +259,47 @@ export function createRuntimeExemption(runtime: PtcRuntimeLike | undefined): Run
   let supported = false
   try { supported = runtime?.timeout !== undefined } catch { supported = false }
 
+  const hasRegistered = (toolName: string): boolean => {
+    const set = entries.get(toolName)
+    return set !== undefined && set.size > 0
+  }
+
+  const isExemptAllowed = (toolName: string, spec?: RuntimeSpec): boolean => {
+    if (!globalEnabled) return false
+    const toolEntries = entries.get(toolName)
+    if (toolEntries === undefined || toolEntries.size === 0) return false
+    const context = buildExemptionContext(toolName, spec)
+    if (scopeFilter !== null && !scopeFilter(context)) return false
+    for (const entry of toolEntries) {
+      if (entry.shouldExempt === undefined || Boolean(entry.shouldExempt(context))) {
+        return true
+      }
+    }
+    return false
+  }
+
   const ensureInstalled = (): void => {
     if (!supported || installed || runtime === undefined) return
     proto = Object.getPrototypeOf(runtime) as PtcRuntimeLike
     if (typeof proto?.run !== 'function') return
     original = proto.run
     wrapped = function betterPtcRun(this: PtcRuntimeLike, spec: RuntimeSpec): Promise<RuntimeResult> {
-      if (spec?.timeoutMs === null || typeof spec?.timeoutMs !== 'number' || !hasExemptBinding(spec?.bindings, names)) {
+      if (
+        !globalEnabled
+        || spec?.timeoutMs === null
+        || typeof spec?.timeoutMs !== 'number'
+        || !hasEligibleExemptBinding(spec, isExemptAllowed)
+      ) {
         return original!.call(this, spec)
       }
-      return runWithPausedDeadline(this, spec, original!, names, controllers)
+      return runWithPausedDeadline(
+        this,
+        spec,
+        original!,
+        hasRegistered,
+        toolName => isExemptAllowed(toolName, spec),
+        controllers,
+      )
     }
     proto.run = wrapped
     installed = true
@@ -199,33 +313,69 @@ export function createRuntimeExemption(runtime: PtcRuntimeLike | undefined): Run
     wrapped = undefined
   }
 
-  const register = (toolName: string): (() => void) => {
+  const register = (toolName: string, options?: RegisterExemptionOptions): (() => void) => {
     if (typeof toolName !== 'string' || toolName.length === 0) {
       throw new TypeError('betterPtc.register requires a non-empty tool name')
+    }
+    if (options?.shouldExempt !== undefined && typeof options.shouldExempt !== 'function') {
+      throw new TypeError('betterPtc.register options.shouldExempt must be a function')
     }
     if (!supported) return () => {}
     ensureInstalled()
     if (!installed) return () => {}
-    names.set(toolName, (names.get(toolName) ?? 0) + 1)
+    let toolEntries = entries.get(toolName)
+    if (toolEntries === undefined) {
+      toolEntries = new Set<RegistrationEntry>()
+      entries.set(toolName, toolEntries)
+    }
+    const entry: RegistrationEntry = {
+      ...(options?.shouldExempt !== undefined ? { shouldExempt: options.shouldExempt } : {}),
+    }
+    toolEntries.add(entry)
     let active = true
     return () => {
       if (!active) return
       active = false
-      const count = names.get(toolName)
-      if (count === undefined) return
-      if (count <= 1) names.delete(toolName)
-      else names.set(toolName, count - 1)
-      if (names.size === 0) restore()
+      const current = entries.get(toolName)
+      if (current === undefined) return
+      current.delete(entry)
+      if (current.size === 0) entries.delete(toolName)
+      if (entries.size === 0) restore()
     }
   }
 
+  const setScopeFilter = (predicate: PtcScopeFilter | null): void => {
+    if (predicate !== null && typeof predicate !== 'function') {
+      throw new TypeError('betterPtc.setScopeFilter requires a function or null')
+    }
+    scopeFilter = predicate
+  }
+
+  const getScopeFilter = (): PtcScopeFilter | null => scopeFilter
+
+  const setGlobalEnabled = (enabled: boolean): void => {
+    globalEnabled = Boolean(enabled)
+  }
+
+  const isGlobalEnabled = (): boolean => globalEnabled
+
   const dispose = (): void => {
     for (const controller of controllers) controller.abort('betterPtc disposed')
-    names.clear()
+    entries.clear()
+    scopeFilter = null
+    globalEnabled = true
     restore()
   }
 
-  return { register, dispose }
+  return {
+    register,
+    setScopeFilter,
+    getScopeFilter,
+    setGlobalEnabled,
+    isGlobalEnabled,
+    isExemptAllowed,
+    dispose,
+  }
 }
 
 /** ctx.betterPtc: one exemption registry per profile. */
@@ -242,10 +392,39 @@ export class BetterPtc extends Service {
   /**
    * Exempt one blocking tool from the PTC elapsed deadline.
    * @param toolName - exact binding/tool name.
+   * @param options - optional per-tool exemption predicate.
    * @returns idempotent unregister disposer.
    */
-  register(toolName: string): () => void {
-    return this.exemption.register(toolName)
+  register(toolName: string, options?: RegisterExemptionOptions): () => void {
+    return this.exemption.register(toolName, options)
+  }
+
+  /**
+   * Set a global runtime scope filter across all exempted tools (including exit_plan_mode).
+   * Pass `null` to restore default global `'all'` behavior immediately without restart.
+   */
+  setScopeFilter(predicate: PtcScopeFilter | null): void {
+    this.exemption.setScopeFilter(predicate)
+  }
+
+  /** Read the active global scope filter, or `null` when all sessions are in scope. */
+  getScopeFilter(): PtcScopeFilter | null {
+    return this.exemption.getScopeFilter()
+  }
+
+  /** Hot-toggle all PTC deadline exemptions on or off without restarting DSH. */
+  setGlobalEnabled(enabled: boolean): void {
+    this.exemption.setGlobalEnabled(enabled)
+  }
+
+  /** Whether PTC deadline exemptions are globally enabled. */
+  isGlobalEnabled(): boolean {
+    return this.exemption.isGlobalEnabled()
+  }
+
+  /** Evaluate whether `toolName` is currently allowed to pause the deadline for `spec`. */
+  isExemptAllowed(toolName: string, spec?: RuntimeSpec): boolean {
+    return this.exemption.isExemptAllowed(toolName, spec)
   }
 }
 

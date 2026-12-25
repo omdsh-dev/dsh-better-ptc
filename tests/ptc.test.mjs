@@ -234,3 +234,134 @@ test('cordis patch contains exactly one stable row', async () => {
   const inserted = rows.flatMap(entry => entry.insert ?? []).map(row => [row.id, row.name])
   assert.deepEqual(inserted, [['dsh-better-ptc', 'dsh-better-ptc']])
 })
+
+test('setScopeFilter restricts exit_plan_mode and registered tools to matching sessions and hot-switches cleanly', async () => {
+  const ctx = new Context()
+  const Runtime = runtimeClass()
+  const runtime = new Runtime()
+  ctx.provide('ptcRuntime', runtime)
+  const service = new BetterPtc(ctx)
+  const unregisterAsk = service.register('ask_user_question')
+
+  try {
+    assert.equal(service.isGlobalEnabled(), true)
+    assert.equal(service.getScopeFilter(), null)
+
+    const appCenterSessions = new Set(['app-center-sess'])
+    service.setScopeFilter(({ sessionId }) => sessionId !== undefined && appCenterSessions.has(sessionId))
+    assert.equal(typeof service.getScopeFilter(), 'function')
+
+    const generalSpec = {
+      ...specFor('plan_ok', {
+        exit_plan_mode: async () => { await delay(80); return { approved: true } },
+      }, 30),
+      sandboxPolicy: { mode: 'danger-full-access', sessionId: 'general-sess' },
+    }
+    const appCenterSpec = {
+      ...specFor('plan_ok', {
+        exit_plan_mode: async () => { await delay(80); return { approved: true } },
+      }, 30),
+      sandboxPolicy: { mode: 'danger-full-access', sessionId: 'app-center-sess' },
+    }
+
+    assert.equal(service.isExemptAllowed('exit_plan_mode', generalSpec), false)
+    assert.equal(service.isExemptAllowed('exit_plan_mode', appCenterSpec), true)
+    assert.equal(service.isExemptAllowed('ask_user_question', generalSpec), false)
+    assert.equal(service.isExemptAllowed('ask_user_question', appCenterSpec), true)
+
+    // Non-matching session passes straight through to original runtime untouched (timeoutMs unchanged, binding unwrapped)
+    const generalFn = generalSpec.bindings[0].functions.exit_plan_mode
+    await runtime.run(generalSpec)
+    assert.equal(runtime.lastSpec.timeoutMs, 30, 'non-matching session keeps original timeoutMs')
+    assert.equal(runtime.lastSpec.bindings[0].functions.exit_plan_mode, generalFn, 'non-matching session keeps original binding')
+
+    // Matching session gets paused deadline
+    const appCenterRes = await runtime.run(appCenterSpec)
+    assert.deepEqual(appCenterRes.value, { approved: true })
+    assert.equal(appCenterRes.error, undefined)
+    assert.equal(runtime.lastSpec.timeoutMs, null)
+
+    // Hot-switch back to global 'all' (null) without restart -> general session is exempt immediately
+    service.setScopeFilter(null)
+    assert.equal(service.isExemptAllowed('exit_plan_mode', generalSpec), true)
+    const generalAfter = await runtime.run(generalSpec)
+    assert.deepEqual(generalAfter.value, { approved: true })
+    assert.equal(runtime.lastSpec.timeoutMs, null)
+  } finally {
+    unregisterAsk()
+    await ctx.fiber.dispose()
+  }
+})
+
+test('setGlobalEnabled toggles all exemptions including exit_plan_mode live', async () => {
+  const ctx = new Context()
+  const Runtime = runtimeClass()
+  const runtime = new Runtime()
+  ctx.provide('ptcRuntime', runtime)
+  const service = new BetterPtc(ctx)
+  try {
+    service.setGlobalEnabled(false)
+    assert.equal(service.isGlobalEnabled(), false)
+    const spec = specFor('plan_ok', {
+      exit_plan_mode: async () => 'done',
+    }, 40)
+    assert.equal(service.isExemptAllowed('exit_plan_mode', spec), false)
+    await runtime.run(spec)
+    assert.equal(runtime.lastSpec.timeoutMs, 40)
+    assert.equal(runtime.lastSpec.bindings[0].functions.exit_plan_mode, spec.bindings[0].functions.exit_plan_mode)
+
+    service.setGlobalEnabled(true)
+    assert.equal(service.isExemptAllowed('exit_plan_mode', spec), true)
+    await runtime.run(spec)
+    assert.equal(runtime.lastSpec.timeoutMs, null)
+  } finally {
+    await ctx.fiber.dispose()
+  }
+})
+
+test('per-tool register shouldExempt predicate filters dynamically without affecting other tools', async () => {
+  const Runtime = runtimeClass()
+  const runtime = new Runtime()
+  const exemption = createRuntimeExemption(runtime)
+  let allowAsk = false
+  const stopPlan = exemption.register('exit_plan_mode')
+  const stopAsk = exemption.register('ask_user_question', {
+    shouldExempt: ({ sessionId }) => allowAsk || sessionId === 'vip',
+  })
+  try {
+    // Mixed bindings: exit_plan_mode is allowed, ask_user_question is disallowed -> ask_user_question still times out!
+    const denied = await runtime.run(specFor('ask_ok', {
+      exit_plan_mode: async () => 'unused',
+      ask_user_question: async () => { await delay(120); return 'too-late' },
+    }, 30))
+    assert.equal(denied.error?.kind, 'timeout')
+    assert.equal(denied.error.message, 'execution deadline reached (30ms)')
+
+    // Matching via stateOwner.session.id -> allowed
+    const vipResult = await runtime.run({
+      ...specFor('ask_ok', {
+        ask_user_question: async () => { await delay(90); return 'vip-ok' },
+      }, 30),
+      stateOwner: { session: { id: 'vip' } },
+    })
+    assert.deepEqual(vipResult, { logs: [], value: 'vip-ok' })
+
+    // Dynamic runtime flip -> allowed immediately
+    allowAsk = true
+    const allowedResult = await runtime.run(specFor('ask_ok', {
+      ask_user_question: async () => { await delay(90); return 'dynamic-ok' },
+    }, 30))
+    assert.deepEqual(allowedResult, { logs: [], value: 'dynamic-ok' })
+  } finally {
+    stopPlan()
+    stopAsk()
+  }
+})
+
+test('setScopeFilter and register validate inputs', () => {
+  const Runtime = runtimeClass()
+  const exemption = createRuntimeExemption(new Runtime())
+  assert.throws(() => exemption.setScopeFilter('invalid'), TypeError)
+  assert.throws(() => exemption.register('ask_user_question', { shouldExempt: 'invalid' }), TypeError)
+  exemption.dispose()
+})
