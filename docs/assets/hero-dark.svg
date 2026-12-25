@@ -3,46 +3,46 @@
   <desc id="desc">共享 PTC 计时豁免服务：等人、等子代理期间自动冻结耗时。</desc>
   <defs>
     <filter id="cardShadow" x="-8%" y="-8%" width="116%" height="122%">
-      <feDropShadow dx="0" dy="6" stdDeviation="12" flood-color="rgba(0, 0, 0, 0.45)"/>
+      <feDropShadow dx="0" dy="6" stdDeviation="12" flood-color="rgba(0, 0, 0, 0.36)"/>
     </filter>
     <filter id="softShadow" x="-6%" y="-6%" width="112%" height="118%">
-      <feDropShadow dx="0" dy="2" stdDeviation="5" flood-color="rgba(0, 0, 0, 0.45)"/>
+      <feDropShadow dx="0" dy="2" stdDeviation="5" flood-color="rgba(0, 0, 0, 0.36)"/>
     </filter>
-    <marker id="arrowMuted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1,2 L8,5 L1,8" fill="none" stroke="#52525B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
-    <marker id="arrowAccent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1,2 L8,5 L1,8" fill="none" stroke="#38BDF8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <marker id="arrowMuted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1,2 L8,5 L1,8" fill="none" stroke="#4A4F5C" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <marker id="arrowAccent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1,2 L8,5 L1,8" fill="none" stroke="#7AAAFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
     <marker id="arrowGoal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1,2 L8,5 L1,8" fill="none" stroke="#34D399" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
     <marker id="arrowSub" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1,2 L8,5 L1,8" fill="none" stroke="#A78BFA" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
   </defs>
-  <rect x="0.5" y="0.5" width="1119" height="379" rx="20" fill="#09090B" stroke="#27272A" stroke-width="1"/>
-  <rect x="56" y="48" width="38" height="38" rx="11" fill="#08232A" stroke="#15515E" stroke-width="1"/>
+  <rect x="0.5" y="0.5" width="1119" height="379" rx="20" fill="#111214" stroke="#2A2D34" stroke-width="1"/>
+  <rect x="56" y="48" width="38" height="38" rx="11" fill="#0B242B" stroke="#165260" stroke-width="1"/>
   <g transform="translate(65,57) scale(0.833)" fill="none" stroke="#22D3EE" color="#22D3EE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M10 2h4"/><path d="M10 10.5v5"/><path d="M14 10.5v5"/></g>
-  <text x="108" y="67" font-family="'SF Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="15" font-weight="600" fill="#B4B4BE" text-anchor="start" dominant-baseline="central">dsh-better-ptc</text>
-  <text x="56" y="134" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="32" font-weight="700" fill="#FAFAFA" text-anchor="start" dominant-baseline="central" letter-spacing="-0.6">阻塞等待，不再耗光超时</text>
-  <text x="56" y="178" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="15" font-weight="400" fill="#B4B4BE" text-anchor="start" dominant-baseline="central">共享 PTC 计时豁免服务：等人、等子代理期间自动冻结耗时。</text>
-  <rect x="56" y="228" width="283" height="40" rx="10" fill="#141418" stroke="#27272A" stroke-width="1"/>
-  <text x="72" y="248" font-family="'SF Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="600" fill="#71717A" text-anchor="start" dominant-baseline="central">$</text>
-  <text x="87" y="248" font-family="'SF Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="500" fill="#E4E4E7" text-anchor="start" dominant-baseline="central">dsh plugin add dsh-better-ptc</text>
-  <text x="56" y="304" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12.5" font-weight="400" fill="#8E8E98" text-anchor="start" dominant-baseline="central">DSH 0.3.0-rc.1  ·  支持独立安装或随 Better DSH 装配</text>
-  <rect x="588" y="44" width="476" height="292" rx="16" fill="#111114" stroke="#27272A" stroke-width="1" filter="url(#cardShadow)"/>
-  <text x="614" y="76" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="13.5" font-weight="600" fill="#FAFAFA" text-anchor="start" dominant-baseline="central">run_code 耗时计时器</text>
-  <rect x="948" y="64" width="92" height="24" rx="12" fill="#08232A" stroke="#15515E" stroke-width="1"/>
+  <text x="108" y="67" font-family="'SF Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="15" font-weight="600" fill="#B0B5C2" text-anchor="start" dominant-baseline="central">dsh-better-ptc</text>
+  <text x="56" y="134" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="32" font-weight="700" fill="#ECEEF2" text-anchor="start" dominant-baseline="central" letter-spacing="-0.6">阻塞等待，不再耗光超时</text>
+  <text x="56" y="178" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="15" font-weight="400" fill="#B0B5C2" text-anchor="start" dominant-baseline="central">共享 PTC 计时豁免服务：等人、等子代理期间自动冻结耗时。</text>
+  <rect x="56" y="228" width="283" height="40" rx="10" fill="#0D0E10" stroke="#2A2D34" stroke-width="1"/>
+  <text x="72" y="248" font-family="'SF Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="600" fill="#737988" text-anchor="start" dominant-baseline="central">$</text>
+  <text x="87" y="248" font-family="'SF Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="500" fill="#E4E6EB" text-anchor="start" dominant-baseline="central">dsh plugin add dsh-better-ptc</text>
+  <text x="56" y="304" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12.5" font-weight="400" fill="#878D9C" text-anchor="start" dominant-baseline="central">DSH 0.3.x  ·  Apache-2.0  ·  Better DSH 套装成员（推荐整套安装）</text>
+  <rect x="588" y="44" width="476" height="292" rx="16" fill="#17181B" stroke="#2A2D34" stroke-width="1" filter="url(#cardShadow)"/>
+  <text x="614" y="76" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="13.5" font-weight="600" fill="#ECEEF2" text-anchor="start" dominant-baseline="central">run_code 耗时计时器</text>
+  <rect x="948" y="64" width="92" height="24" rx="12" fill="#0B242B" stroke="#165260" stroke-width="1"/>
   <text x="994" y="76" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11.5" font-weight="600" fill="#22D3EE" text-anchor="middle" dominant-baseline="central">零配置单例</text>
-  <rect x="614" y="114" width="108" height="44" rx="10" fill="#18181B" stroke="#27272A" stroke-width="1"/>
-  <g transform="translate(628,129) scale(0.583)" fill="none" stroke="#B4B4BE" color="#B4B4BE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5l12 7-12 7z"/></g>
-  <text x="648" y="136" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="13" font-weight="500" fill="#FAFAFA" text-anchor="start" dominant-baseline="central">执行中</text>
-  <rect x="730" y="114" width="194" height="44" rx="10" fill="#08232A" stroke="#15515E" stroke-width="1"/>
+  <rect x="614" y="114" width="108" height="44" rx="10" fill="#1E2024" stroke="#2A2D34" stroke-width="1"/>
+  <g transform="translate(628,129) scale(0.583)" fill="none" stroke="#B0B5C2" color="#B0B5C2" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5l12 7-12 7z"/></g>
+  <text x="648" y="136" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="13" font-weight="500" fill="#ECEEF2" text-anchor="start" dominant-baseline="central">执行中</text>
+  <rect x="730" y="114" width="194" height="44" rx="10" fill="#0B242B" stroke="#165260" stroke-width="1"/>
   <g transform="translate(746,128) scale(0.667)" fill="none" stroke="#22D3EE" color="#22D3EE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></g>
   <text x="770" y="136" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="13" font-weight="600" fill="#22D3EE" text-anchor="start" dominant-baseline="central">阻塞等待 · 已冻结</text>
-  <rect x="932" y="114" width="108" height="44" rx="10" fill="#18181B" stroke="#27272A" stroke-width="1"/>
-  <g transform="translate(946,129) scale(0.583)" fill="none" stroke="#B4B4BE" color="#B4B4BE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5l12 7-12 7z"/></g>
-  <text x="966" y="136" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="13" font-weight="500" fill="#FAFAFA" text-anchor="start" dominant-baseline="central">恢复计时</text>
-  <line x1="614" y1="184" x2="1040" y2="184" stroke="#1F1F23" stroke-width="1"/>
-  <text x="614" y="210" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12" font-weight="600" fill="#8E8E98" text-anchor="start" dominant-baseline="central">默认豁免的三类阻塞等待工具</text>
-  <rect x="614" y="232" width="108" height="28" rx="14" fill="#111114" stroke="#27272A" stroke-width="1"/>
-  <text x="668" y="246" font-family="'SF Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="500" fill="#FAFAFA" text-anchor="middle" dominant-baseline="central">wait_agent</text>
-  <rect x="730" y="232" width="164" height="28" rx="14" fill="#111114" stroke="#27272A" stroke-width="1"/>
-  <text x="812" y="246" font-family="'SF Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="500" fill="#FAFAFA" text-anchor="middle" dominant-baseline="central">ask_user_question</text>
-  <rect x="902" y="232" width="138" height="28" rx="14" fill="#111114" stroke="#27272A" stroke-width="1"/>
-  <text x="971" y="246" font-family="'SF Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="500" fill="#FAFAFA" text-anchor="middle" dominant-baseline="central">exit_plan_mode</text>
-  <text x="614" y="294" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12.5" font-weight="400" fill="#8E8E98" text-anchor="start" dominant-baseline="central">普通嵌套工具照常计时，不放松脚本安全上限</text>
+  <rect x="932" y="114" width="108" height="44" rx="10" fill="#1E2024" stroke="#2A2D34" stroke-width="1"/>
+  <g transform="translate(946,129) scale(0.583)" fill="none" stroke="#B0B5C2" color="#B0B5C2" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5l12 7-12 7z"/></g>
+  <text x="966" y="136" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="13" font-weight="500" fill="#ECEEF2" text-anchor="start" dominant-baseline="central">恢复计时</text>
+  <line x1="614" y1="184" x2="1040" y2="184" stroke="#22252B" stroke-width="1"/>
+  <text x="614" y="210" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12" font-weight="600" fill="#878D9C" text-anchor="start" dominant-baseline="central">默认豁免的三类阻塞等待工具</text>
+  <rect x="614" y="232" width="108" height="28" rx="14" fill="#17181B" stroke="#2A2D34" stroke-width="1"/>
+  <text x="668" y="246" font-family="'SF Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="500" fill="#ECEEF2" text-anchor="middle" dominant-baseline="central">wait_agent</text>
+  <rect x="730" y="232" width="164" height="28" rx="14" fill="#17181B" stroke="#2A2D34" stroke-width="1"/>
+  <text x="812" y="246" font-family="'SF Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="500" fill="#ECEEF2" text-anchor="middle" dominant-baseline="central">ask_user_question</text>
+  <rect x="902" y="232" width="138" height="28" rx="14" fill="#17181B" stroke="#2A2D34" stroke-width="1"/>
+  <text x="971" y="246" font-family="'SF Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="500" fill="#ECEEF2" text-anchor="middle" dominant-baseline="central">exit_plan_mode</text>
+  <text x="614" y="294" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12.5" font-weight="400" fill="#878D9C" text-anchor="start" dominant-baseline="central">普通嵌套工具照常计时，不放松脚本安全上限</text>
 </svg>

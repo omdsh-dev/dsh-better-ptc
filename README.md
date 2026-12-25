@@ -8,32 +8,37 @@
 <h1 align="center">dsh-better-ptc</h1>
 
 <p align="center">
-  <strong>让 PTC 脚本在等待人类回复、等待子代理或等待审批时，不再白白耗光 <code>run_code</code> 超时预算。</strong><br>
-  一个零配置、共享单例的 PTC 耗时豁免服务，由 <code>dsh-better-ask-user</code> 与 <code>dsh-better-subagent</code> 共同复用。
+  <strong>精准暂停 PTC <code>run_code</code> 阻塞等待计时，让脚本等人工、等子代理、等审批不再误超时。</strong>
 </p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/dsh-better-ptc"><img src="https://img.shields.io/npm/v/dsh-better-ptc.svg" alt="npm 版本"></a>
   <a href="LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/github/license/omdsh-dev/dsh-better-ptc?color=blue"></a>
-  <a href="package.json"><img alt="DSH 0.3.0-rc.1" src="https://img.shields.io/badge/DSH-0.3.0--rc.1-0E7490"></a>
+  <a href="package.json"><img alt="DSH 0.3.x" src="https://img.shields.io/badge/DSH-0.3.x-0E7490"></a>
   <a href="https://github.com/omdsh-dev/dsh-better-dsh"><img alt="Part of Better DSH" src="https://img.shields.io/badge/part%20of-dsh--better--dsh-246FA3"></a>
 </p>
 
 <p align="center">
-  <a href="#它解决了什么问题">痛点对比</a> ·
-  <a href="#核心机制与覆盖范围">覆盖范围</a> ·
-  <a href="#快速开始">快速开始</a> ·
-  <a href="#安全边界">安全边界</a> ·
-  <a href="#开发">开发</a>
+  <a href="#快速开始">快速开始</a> · <a href="#工作机制">工作机制</a> · <a href="#关键接口与安全边界">接口与边界</a> · <a href="#许可">许可</a>
 </p>
 
----
+> [!TIP]
+> 本插件是 **[Better DSH](https://github.com/omdsh-dev/dsh-better-dsh)（`dsh-better-dsh`）** 套件的共享底层服务。支持单独安装（也会随 `dsh-better-ask-user` / `@oh-my-dsh/dsh-better-subagent` 自动装入），**推荐安装完整 Better DSH 套件**（请勿同时显式安装本插件与 `dsh-better-dsh`）。
 
-## 它解决了什么问题
+## 快速开始
 
-在 DSH 的 **PTC（Programmatic Tool Calling）模式** 里，`run_code` 会给整段脚本设置一个总耗时上限。但只要脚本里调用了**需要阻塞等待**的工具——比如等子代理跑完测试（`wait_agent`）、等你回答问题（`ask_user_question`）或等你批准计划（`exit_plan_mode`）——等待时间会被原封不动地算进 `run_code` 的耗时，脚本常常还没等到结果就被超时强杀。
+```sh
+# 推荐：安装 Better DSH 全家桶（已包含本插件）
+dsh plugin --profile <profile> add dsh-better-dsh
+# 或仅单独安装（为 exit_plan_mode 开启 PTC 计时豁免）
+dsh plugin --profile <profile> add dsh-better-ptc
+```
 
-**`dsh-better-ptc` 把这部分“纯等待时间”从计时器里精准暂停出来**：
+安装或升级后请**重启对应 profile**；本插件零配置、无多余设置页，开箱即生效。
+
+## 工作机制
+
+进入已注册的阻塞等待工具时冻结 `run_code` 计时器，工具返回后用剩余预算恢复计时，避免长等待耗尽脚本时限。
 
 <p align="center">
   <picture>
@@ -42,42 +47,27 @@
   </picture>
 </p>
 
-## 核心机制与覆盖范围
+| 豁免工具 | 注册来源 | 解决的场景 |
+| --- | --- | --- |
+| `exit_plan_mode` | 本插件默认注册 | 确保计划审批无限期等待人工拍板，不被脚本时限强杀 |
+| `ask_user_question` | [dsh-better-ask-user](https://github.com/omdsh-dev/dsh-better-ask-user) | 在 `run_code` 中向用户提问时冻结计时，从容作答 |
+| `wait_agent` | [@oh-my-dsh/dsh-better-subagent](https://github.com/omdsh-dev/dsh-better-subagent) | 在 `run_code` 中并发调度并等待子代理完成长任务 |
 
-- **精准冻结计时**：进入已注册的阻塞工具时暂停 `run_code` 计时器；工具返回后立即用剩余预算恢复计时。
-- **开箱覆盖三类等待场景**：
-  - `exit_plan_mode`：由本插件自身默认注册，确保计划审批无限期等待人工拍板；
-  - `ask_user_question`：安装 [dsh-better-ask-user](https://github.com/omdsh-dev/dsh-better-ask-user) 时自动注册；
-  - `wait_agent`：安装 [@oh-my-dsh/dsh-better-subagent](https://github.com/omdsh-dev/dsh-better-subagent) 时自动注册。
-- **零配置单例共享**：没有多余设置页；多个插件共用同一个宿主服务实例（`ctx.betterPtc.register(toolName)`），绝不重复包装运行时，卸载时无痕恢复原始方法。
+## 关键接口与安全边界
 
-## 快速开始
+| 项目 | 行为保证 |
+| --- | --- |
+| **共享单例 API** | 通过 `ctx.betterPtc.register(toolName)` 复用同一宿主服务，绝不重复包装运行时 |
+| **普通工具预算不变** | 未注册的嵌套工具（读文件、命令、网络等）照常消耗 `run_code` 预算，死循环仍按原时限超时 |
+| **取消与无痕卸载** | 外部取消信号、会话中断或插件卸载均立即中止运行并无痕恢复原始方法 |
 
-验收基线为 **DSH `0.3.0-rc.1`**。当你安装 `dsh-better-dsh`、`dsh-better-ask-user` 或 `@oh-my-dsh/dsh-better-subagent` 时，本插件会自动作为依赖一起装入；若你只想单独为 `exit_plan_mode` 开启 PTC 豁免，也可以直接安装：
-
-```sh
-# 单独安装本插件
-dsh plugin --profile <profile> add dsh-better-ptc
-
-# 或安装 Better DSH 全家桶（已包含本插件）
-dsh plugin --profile <profile> add dsh-better-dsh
-```
-
-> 安装或升级后请**重启对应 profile**；不要同时显式添加本插件与 `dsh-better-dsh`。
-
-## 安全边界
-
-- **不放松普通工具预算**：未注册的普通嵌套工具（读文件、执行命令、网络请求等）依然照常消耗 `run_code` 预算，死循环或卡死脚本仍会按原时限超时。
-- **取消与中断始终有效**：外部取消信号、会话中断或插件卸载都会立刻中止正在运行的程序，不会造成泄漏。
-
-## 开发
+<details>
+<summary><strong>开发与测试</strong></summary>
 
 ```sh
-npm test        # 单元测试
-npm run smoke   # 运行时冒烟（如环境提供真实宿主）
+npm install && npm run typecheck && npm test   # pretest 自动构建宿主 ESM 与类型声明
 ```
-
-实现与测试说明见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)。
+</details>
 
 ## 许可
 
