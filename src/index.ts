@@ -12,82 +12,38 @@
  * the service through Cordis; they never import separate copies that could
  * double-wrap the runtime.
  */
-import { Service, type Context } from '@deepseek-ai/cordis'
+import type { Context } from '@deepseek-ai/cordis'
+import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
+import type { TypertContribution } from '@deepseek-ai/dsh-typert-registry/types'
+import { TYPERT } from './typert.js'
+import type {
+  BetterPtcStatus,
+  PtcExemptionContext,
+  PtcRuntimeLike,
+  PtcScopeFilter,
+  RegisterExemptionOptions,
+  RuntimeBindingNamespace,
+  RuntimeExemption,
+  RuntimeResult,
+  RuntimeSpec,
+} from './types.js'
+
+export type {
+  BetterPtcStatus,
+  PtcExemptionContext,
+  PtcRuntimeLike,
+  PtcScopeFilter,
+  RegisterExemptionOptions,
+  RuntimeBindingNamespace,
+  RuntimeExemption,
+  RuntimeResult,
+  RuntimeSpec,
+} from './types.js'
 
 export const name = 'dsh-better-ptc'
 
 /** The mounted Node PTC runtime this service wraps. */
 export const inject = ['ptcRuntime']
-
-/** One binding namespace exposed by the PTC runtime. */
-export interface RuntimeBindingNamespace {
-  functions?: Record<string, (...args: unknown[]) => unknown>
-  [key: string]: unknown
-}
-
-/** The subset of the PTC runtime spec this service reads or rewrites. */
-export interface RuntimeSpec {
-  timeoutMs?: number | null
-  signal?: AbortSignal
-  bindings: RuntimeBindingNamespace[]
-  stateOwner?: unknown
-  cwd?: string
-  sessionId?: string
-  sandboxPolicy?: {
-    sessionId?: string
-    workspaceRoot?: string
-    mode?: string
-    [key: string]: unknown
-  }
-  [key: string]: unknown
-}
-
-/** Context passed to global and per-tool exemption scope predicates. */
-export interface PtcExemptionContext {
-  /** Exact registered tool name being evaluated. */
-  toolName?: string
-  /** Full runtime spec passed to ptcRuntime.run(spec). */
-  spec?: RuntimeSpec
-  /** Convenience reference to spec?.bindings. */
-  bindings?: RuntimeBindingNamespace[]
-  /** Convenience extracted sessionId from spec, sandboxPolicy, or stateOwner. */
-  sessionId?: string
-}
-
-/** Predicate returning true when PTC deadline exemption is allowed for a run/call. */
-export type PtcScopeFilter = (context: PtcExemptionContext) => boolean
-
-/** Optional per-tool registration controls. */
-export interface RegisterExemptionOptions {
-  /**
-   * Optional per-tool predicate evaluated when deciding whether this tool
-   * should pause the PTC deadline for a given run/invocation.
-   */
-  shouldExempt?: PtcScopeFilter
-}
-
-/** The subset of a runtime result this service rewrites on deadline expiry. */
-export interface RuntimeResult {
-  error?: { kind: string; message: string; [key: string]: unknown }
-  [key: string]: unknown
-}
-
-/** Structural view of the mounted PTC runtime (the host ships no public type). */
-export interface PtcRuntimeLike {
-  timeout?: unknown
-  run(this: PtcRuntimeLike, spec: RuntimeSpec): Promise<RuntimeResult>
-}
-
-/** Public exemption registry returned by createRuntimeExemption. */
-export interface RuntimeExemption {
-  register(toolName: string, options?: RegisterExemptionOptions): () => void
-  setScopeFilter(predicate: PtcScopeFilter | null): void
-  getScopeFilter(): PtcScopeFilter | null
-  setGlobalEnabled(enabled: boolean): void
-  isGlobalEnabled(): boolean
-  isExemptAllowed(toolName: string, spec?: RuntimeSpec): boolean
-  dispose(): void
-}
 
 interface RegistrationEntry {
   shouldExempt?: PtcScopeFilter
@@ -168,13 +124,6 @@ function hasEligibleExemptBinding(
 /**
  * Run one program under a host-owned deadline that pauses during registered
  * waits.
- * @param runtime - original call target.
- * @param spec - resolved runtime spec with a numeric timeout.
- * @param original - the runtime's unwrapped run method.
- * @param hasRegistered - checks whether a tool name is currently registered.
- * @param isAllowed - live scope/predicate check evaluated right before pausing.
- * @param controllers - active runs canceled when the service unloads.
- * @returns the runtime result, with this wrapper's expiry reported as timeout.
  */
 async function runWithPausedDeadline(
   runtime: PtcRuntimeLike,
@@ -359,6 +308,8 @@ export function createRuntimeExemption(runtime: PtcRuntimeLike | undefined): Run
 
   const isGlobalEnabled = (): boolean => globalEnabled
 
+  const listRegisteredTools = (): readonly string[] => [...entries.keys()]
+
   const dispose = (): void => {
     for (const controller of controllers) controller.abort('betterPtc disposed')
     entries.clear()
@@ -373,20 +324,46 @@ export function createRuntimeExemption(runtime: PtcRuntimeLike | undefined): Run
     getScopeFilter,
     setGlobalEnabled,
     isGlobalEnabled,
+    listRegisteredTools,
     isExemptAllowed,
     dispose,
   }
 }
 
 /** ctx.betterPtc: one exemption registry per profile. */
-export class BetterPtc extends Service {
+export class BetterPtc extends TypertRemoteService {
   declare exemption: RuntimeExemption
 
   constructor(ctx: Context) {
-    super(ctx, 'betterPtc')
-    this.exemption = createRuntimeExemption(ctx.ptcRuntime)
+    super(ctx, 'betterPtc', { namespace: 'betterPtc' })
+    const runtime = typeof ctx.get === 'function' ? ctx.get('ptcRuntime') : ctx.ptcRuntime
+    this.exemption = createRuntimeExemption(runtime)
     this.exemption.register('exit_plan_mode')
     ctx.effect(() => () => { this.exemption.dispose() }, 'dsh-better-ptc: runtime exemption')
+  }
+
+  private assertOwnerWhenRemote(): void {
+    const invocation = this.ctx.invocation
+    if (invocation !== undefined && invocation.peer.principal.kind !== 'owner') {
+      throw new RemoteError('better-ptc/forbidden', 'Only the host owner may modify betterPtc settings', {})
+    }
+  }
+
+  private emitScopeChanged(): void {
+    const status = this.getStatus()
+    if (typeof this.ctx.emit === 'function') {
+      this.ctx.emit('better-ptc/scope-changed', status)
+    }
+  }
+
+  /** Read current global exemption toggle, registered tool names, and scope filter status. */
+  @Remote
+  getStatus(): BetterPtcStatus {
+    return {
+      globalEnabled: this.exemption.isGlobalEnabled(),
+      registeredTools: this.exemption.listRegisteredTools(),
+      hasScopeFilter: this.exemption.getScopeFilter() !== null,
+    }
   }
 
   /**
@@ -405,6 +382,7 @@ export class BetterPtc extends Service {
    */
   setScopeFilter(predicate: PtcScopeFilter | null): void {
     this.exemption.setScopeFilter(predicate)
+    this.emitScopeChanged()
   }
 
   /** Read the active global scope filter, or `null` when all sessions are in scope. */
@@ -412,9 +390,13 @@ export class BetterPtc extends Service {
     return this.exemption.getScopeFilter()
   }
 
-  /** Hot-toggle all PTC deadline exemptions on or off without restarting DSH. */
-  setGlobalEnabled(enabled: boolean): void {
+  /** Hot-toggle all PTC deadline exemptions on or off without restarting DSH (owner-only when remote). */
+  @Remote
+  setGlobalEnabled(enabled: boolean): BetterPtcStatus {
+    this.assertOwnerWhenRemote()
     this.exemption.setGlobalEnabled(enabled)
+    this.emitScopeChanged()
+    return this.getStatus()
   }
 
   /** Whether PTC deadline exemptions are globally enabled. */
@@ -429,6 +411,11 @@ export class BetterPtc extends Service {
 }
 
 declare module '@deepseek-ai/cordis' {
+  interface Events {
+    /** Emitted whenever betterPtc scope filter or globalEnabled changes. */
+    'better-ptc/scope-changed'(status: BetterPtcStatus): void
+  }
+
   interface Context {
     /** Mounted PTC runtime, supplied by the host PTC row. */
     ptcRuntime: PtcRuntimeLike
@@ -437,7 +424,50 @@ declare module '@deepseek-ai/cordis' {
   }
 }
 
-/** Register the singleton service row. */
+interface LoaderEntryLike {
+  options?: { name?: unknown; disabled?: unknown }
+  disabled?: unknown
+}
+
+interface LoaderServiceLike {
+  entries?(): Iterable<LoaderEntryLike>
+}
+
+interface TypertRegisterLike {
+  getPackage?(packageName: string, face?: 'host' | 'client'): unknown
+  register?(contribution: TypertContribution): unknown
+}
+
+function isManagedByTypertLoader(ctx: Context): boolean {
+  const loader = (ctx as { get?: (key: string) => unknown }).get?.('loader') as LoaderServiceLike | undefined
+  if (typeof loader?.entries !== 'function') return false
+  try {
+    for (const entry of loader.entries()) {
+      const entryName = entry?.options?.name
+      const disabled = entry?.disabled === true || entry?.options?.disabled === true
+      if (entryName === '@deepseek-ai/dsh-typert-loader' && !disabled) {
+        return true
+      }
+    }
+  } catch {
+    return false
+  }
+  return false
+}
+
+function mountTypertContribution(ctx: Context): void {
+  if (typeof ctx.inject !== 'function') return
+  ctx.inject(['typert' as never], (inner) => {
+    if (isManagedByTypertLoader(inner)) return
+    const typert = (inner as { get?: (key: string) => unknown }).get?.('typert') as TypertRegisterLike | undefined
+    if (typeof typert?.register !== 'function') return
+    if (typert.getPackage?.(TYPERT.package, 'host') !== undefined) return
+    typert.register(TYPERT)
+  })
+}
+
+/** Register the singleton service row and its Typert contribution. */
 export function apply(ctx: Context): void {
   ctx.plugin(BetterPtc)
+  mountTypertContribution(ctx)
 }
