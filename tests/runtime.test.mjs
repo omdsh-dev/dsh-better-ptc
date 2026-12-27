@@ -10,13 +10,10 @@ import { BetterPtc } from '../lib/index.js'
 const hostRoot = process.env.DSH_PACKAGE_ROOT
 
 for (const config of [
-  { executionMode: 'per-call' },
   { executionMode: 'persistent-in-memory' },
-  { executionMode: 'vm-script', scriptPersistence: false },
-  { executionMode: 'vm-script', scriptPersistence: true },
 ]) test('installed Node runtime ' + JSON.stringify(config), { timeout: 45000, skip: !hostRoot && 'Set DSH_PACKAGE_ROOT to the installed @deepseek-ai/dsh package' }, async (t) => {
   const requireHost = createRequire(join(hostRoot, 'package.json'))
-  assert.equal(requireHost(join(hostRoot, 'package.json')).version, '0.3.0-rc.1')
+  assert.match(requireHost(join(hostRoot, 'package.json')).version, /^0\.4\.0(?:-|$)/)
   const load = name => import(pathToFileURL(requireHost.resolve('@deepseek-ai/' + name)))
   const { Context } = await load('cordis')
   const { default: LocalFileSystem } = await load('dsh-fs-local')

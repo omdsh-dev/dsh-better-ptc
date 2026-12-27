@@ -132,6 +132,7 @@ async function runWithPausedDeadline(
   hasRegistered: (toolName: string) => boolean,
   isAllowed: (toolName: string) => boolean,
   controllers: Set<AbortController>,
+  fiberSignal?: AbortSignal,
 ): Promise<RuntimeResult> {
   const controller = new AbortController()
   controllers.add(controller)
@@ -170,9 +171,10 @@ async function runWithPausedDeadline(
   timer = setTimeout(fire, remaining)
 
   const bindings = spec.bindings.map(namespace => wrapNamespace(namespace, hasRegistered, isAllowed, pause, resume))
-  const signal = spec.signal === undefined
-    ? controller.signal
-    : AbortSignal.any([spec.signal, controller.signal])
+  const signals: AbortSignal[] = [controller.signal]
+  if (spec.signal !== undefined) signals.push(spec.signal)
+  if (fiberSignal !== undefined) signals.push(fiberSignal)
+  const signal = signals.length === 1 ? controller.signal : AbortSignal.any(signals)
 
   try {
     const result = await original.call(runtime, { ...spec, bindings, timeoutMs: null, signal })
@@ -195,7 +197,10 @@ async function runWithPausedDeadline(
  * @param runtime - mounted PTC runtime.
  * @returns an object with register, scope controls, and dispose.
  */
-export function createRuntimeExemption(runtime: PtcRuntimeLike | undefined): RuntimeExemption {
+export function createRuntimeExemption(
+  runtime: PtcRuntimeLike | undefined,
+  fiberSignal?: AbortSignal,
+): RuntimeExemption {
   const entries = new Map<string, Set<RegistrationEntry>>()
   const controllers = new Set<AbortController>()
   let globalEnabled = true
@@ -248,6 +253,7 @@ export function createRuntimeExemption(runtime: PtcRuntimeLike | undefined): Run
         hasRegistered,
         toolName => isExemptAllowed(toolName, spec),
         controllers,
+        fiberSignal,
       )
     }
     proto.run = wrapped
@@ -337,7 +343,8 @@ export class BetterPtc extends TypertRemoteService {
   constructor(ctx: Context) {
     super(ctx, 'betterPtc', { namespace: 'betterPtc' })
     const runtime = typeof ctx.get === 'function' ? ctx.get('ptcRuntime') : ctx.ptcRuntime
-    this.exemption = createRuntimeExemption(runtime)
+    const fiberSignal = (ctx as { fiber?: { signal?: AbortSignal } }).fiber?.signal
+    this.exemption = createRuntimeExemption(runtime, fiberSignal)
     this.exemption.register('exit_plan_mode')
     ctx.effect(() => () => { this.exemption.dispose() }, 'dsh-better-ptc: runtime exemption')
   }
